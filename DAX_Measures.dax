@@ -1,0 +1,306 @@
+// ============================================================
+//  FILE:   DAX_Measures.dax
+//  PROJECT: Retail Sales Intelligence — Power BI Portfolio
+//  AUTHOR:  [Your Name]
+//  DATE:    2024
+//
+//  HOW TO USE:
+//  1. Open Power BI Desktop
+//  2. Load PowerBI_Dataset.xlsx (all 5 sheets)
+//  3. Set up relationships (see Relationships sheet)
+//  4. Create a new Measure Table: Home > Enter Data > name it "_Measures"
+//  5. Paste each measure into the formula bar
+// ============================================================
+
+// ────────────────────────────────────────────────────────────
+//  TABLE:  _Measures  (create a blank table for organization)
+// ────────────────────────────────────────────────────────────
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 1 — CORE KPI MEASURES
+// ════════════════════════════════════════════════════════════
+
+// Total Revenue
+// Returns the sum of all revenue across filtered context
+Total Revenue =
+    SUM( FactSales[Revenue] )
+
+// Total Cost
+Total Cost =
+    SUM( FactSales[Cost] )
+
+// Total Profit
+Total Profit =
+    SUM( FactSales[Profit] )
+
+// Profit Margin %
+// Safely handles division by zero using DIVIDE()
+Profit Margin % =
+    DIVIDE(
+        [Total Profit],
+        [Total Revenue],
+        0
+    )
+
+// Total Orders
+// Count of distinct orders (not rows, in case of future line items)
+Total Orders =
+    DISTINCTCOUNT( FactSales[OrderID] )
+
+// Total Quantity Sold
+Total Quantity =
+    SUM( FactSales[Quantity] )
+
+// Average Order Value
+Avg Order Value =
+    DIVIDE( [Total Revenue], [Total Orders], 0 )
+
+// Unique Customers (who placed at least one order)
+Active Customers =
+    DISTINCTCOUNT( FactSales[CustomerKey] )
+
+// Average Revenue per Customer
+Avg Revenue per Customer =
+    DIVIDE( [Total Revenue], [Active Customers], 0 )
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 2 — TIME INTELLIGENCE (requires DimDate relationship)
+// ════════════════════════════════════════════════════════════
+
+// Year-to-Date Revenue
+// Accumulates revenue from Jan 1 to the selected date
+Revenue YTD =
+    TOTALYTD(
+        [Total Revenue],
+        DimDate[Date]
+    )
+
+// Previous Year Revenue (same period)
+Revenue PY =
+    CALCULATE(
+        [Total Revenue],
+        SAMEPERIODLASTYEAR( DimDate[Date] )
+    )
+
+// Year-over-Year Revenue Growth
+Revenue YoY % =
+    VAR _Current = [Total Revenue]
+    VAR _PY      = [Revenue PY]
+    RETURN
+        DIVIDE( _Current - _PY, _PY, BLANK() )
+
+// Month-over-Month Revenue Change
+Revenue MoM % =
+    VAR _CurrentMonth =
+        CALCULATE( [Total Revenue], DATESINPERIOD( DimDate[Date], LASTDATE(DimDate[Date]), -1, MONTH ) )
+    VAR _PrevMonth =
+        CALCULATE( [Total Revenue], DATESINPERIOD( DimDate[Date], LASTDATE(DimDate[Date]), -2, MONTH ),
+                   DATESINPERIOD( DimDate[Date], LASTDATE(DimDate[Date]), -1, MONTH ) )
+    RETURN
+        DIVIDE( _CurrentMonth - _PrevMonth, _PrevMonth, BLANK() )
+
+// Quarter-to-Date Revenue
+Revenue QTD =
+    TOTALQTD( [Total Revenue], DimDate[Date] )
+
+// Rolling 3-Month Revenue
+Revenue Rolling 3M =
+    CALCULATE(
+        [Total Revenue],
+        DATESINPERIOD( DimDate[Date], LASTDATE( DimDate[Date] ), -3, MONTH )
+    )
+
+// Rolling 12-Month Revenue
+Revenue Rolling 12M =
+    CALCULATE(
+        [Total Revenue],
+        DATESINPERIOD( DimDate[Date], LASTDATE( DimDate[Date] ), -12, MONTH )
+    )
+
+// Profit YTD
+Profit YTD =
+    TOTALYTD( [Total Profit], DimDate[Date] )
+
+// Previous Year Profit
+Profit PY =
+    CALCULATE( [Total Profit], SAMEPERIODLASTYEAR( DimDate[Date] ) )
+
+// Profit YoY %
+Profit YoY % =
+    DIVIDE( [Total Profit] - [Profit PY], ABS( [Profit PY] ), BLANK() )
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 3 — RANKING & TOP N
+// ════════════════════════════════════════════════════════════
+
+// Revenue Rank by Product (used in visual-level filters for Top N)
+Product Revenue Rank =
+    RANKX(
+        ALLSELECTED( DimProduct[ProductName] ),
+        [Total Revenue],
+        ,
+        DESC,
+        DENSE
+    )
+
+// Top 10 Products flag (use as visual filter = 1)
+Is Top 10 Product =
+    IF( [Product Revenue Rank] <= 10, 1, 0 )
+
+// Customer Revenue Rank
+Customer Revenue Rank =
+    RANKX(
+        ALLSELECTED( DimCustomer[CompanyName] ),
+        [Total Revenue],
+        ,
+        DESC,
+        DENSE
+    )
+
+// Top 5 Customers flag
+Is Top 5 Customer =
+    IF( [Customer Revenue Rank] <= 5, 1, 0 )
+
+// Revenue % of Total (share of filtered total)
+Revenue % of Total =
+    DIVIDE(
+        [Total Revenue],
+        CALCULATE( [Total Revenue], ALLSELECTED() ),
+        0
+    )
+
+// Region Revenue Share
+Region Revenue Share =
+    DIVIDE(
+        [Total Revenue],
+        CALCULATE( [Total Revenue], ALL( DimRegion ) ),
+        0
+    )
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 4 — ADVANCED ANALYTICS
+// ════════════════════════════════════════════════════════════
+
+// Running Total Revenue (for waterfall/cumulative line)
+Revenue Running Total =
+    CALCULATE(
+        [Total Revenue],
+        FILTER(
+            ALLSELECTED( DimDate[Date] ),
+            DimDate[Date] <= MAX( DimDate[Date] )
+        )
+    )
+
+// Revenue Target (set a static or dynamic target)
+// NOTE: Replace 500000 with a target table reference if available
+Revenue Target = 500000
+
+// Target Achievement %
+Target Achievement % =
+    DIVIDE( [Total Revenue], [Revenue Target], 0 )
+
+// Revenue per Transaction Day (days with at least one sale)
+Active Sales Days =
+    CALCULATE(
+        DISTINCTCOUNT( DimDate[Date] ),
+        FactSales[Revenue] > 0
+    )
+
+Revenue per Sales Day =
+    DIVIDE( [Total Revenue], [Active Sales Days], 0 )
+
+// Discount Impact — how much revenue was forgone
+Discount Amount =
+    SUMX(
+        FactSales,
+        FactSales[Quantity] * FactSales[UnitPrice] * FactSales[Discount%]
+    )
+
+// Effective Discount Rate
+Effective Discount Rate =
+    DIVIDE(
+        [Discount Amount],
+        [Discount Amount] + [Total Revenue],
+        0
+    )
+
+// Customer Lifetime Value proxy (total spend per customer)
+// Use in a customer-level visual
+Customer Lifetime Value =
+    DIVIDE(
+        CALCULATE( SUM(FactSales[Revenue]), ALLEXCEPT( DimCustomer, DimCustomer[CustomerKey] ) ),
+        1
+    )
+
+// Repeat Customer Rate
+// Customers who placed more than 1 order
+Repeat Customers =
+    COUNTROWS(
+        FILTER(
+            SUMMARIZE(
+                FactSales,
+                FactSales[CustomerKey],
+                "OrderCount", DISTINCTCOUNT( FactSales[OrderID] )
+            ),
+            [OrderCount] > 1
+        )
+    )
+
+Repeat Customer Rate =
+    DIVIDE( [Repeat Customers], [Active Customers], 0 )
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 5 — DYNAMIC KPI CARDS (for KPI visuals)
+// ════════════════════════════════════════════════════════════
+
+// KPI Title — Revenue (dynamic label)
+KPI Revenue Label =
+    "Total Revenue: " & FORMAT( [Total Revenue], "$#,##0" )
+
+// KPI Title — Profit Margin
+KPI Margin Label =
+    "Profit Margin: " & FORMAT( [Profit Margin %], "0.0%" )
+
+// Color indicator for YoY growth (use in conditional formatting)
+YoY Color =
+    IF( [Revenue YoY %] >= 0, "#059669", "#DC2626" )
+
+// Sparkline-ready monthly revenue (used with small multiples)
+Monthly Revenue =
+    CALCULATE(
+        [Total Revenue],
+        VALUES( DimDate[MonthName] )
+    )
+
+
+// ════════════════════════════════════════════════════════════
+//  SECTION 6 — PRODUCT ANALYTICS
+// ════════════════════════════════════════════════════════════
+
+// Revenue by Category
+Category Revenue =
+    CALCULATE(
+        [Total Revenue],
+        ALLEXCEPT( DimProduct, DimProduct[Category] )
+    )
+
+// Average Unit Price (weighted by quantity)
+Avg Unit Price =
+    DIVIDE( [Total Revenue], [Total Quantity], 0 )
+
+// Units per Order
+Units per Order =
+    DIVIDE( [Total Quantity], [Total Orders], 0 )
+
+// High-margin product flag (margin > 70%)
+Is High Margin Product =
+    IF(
+        CALCULATE( AVERAGE(DimProduct[Margin%]) ) >= 0.70,
+        "High Margin",
+        "Standard"
+    )

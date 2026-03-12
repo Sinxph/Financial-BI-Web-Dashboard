@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Performance Dashboard | FY 2024</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fc; font-family: 'Inter', sans-serif; color: #333; }
+        .sidebar { background: #2c3e50; color: white; min-height: 100vh; padding: 20px; }
+        .kpi-card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: 0.3s; }
+        .kpi-card:hover { transform: translateY(-5px); }
+        .kpi-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #858796; }
+        .kpi-value { font-size: 1.8rem; font-weight: 700; }
+        .chart-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .status-up { color: #1cc88a; font-size: 0.85rem; }
+        .status-down { color: #e74a3b; font-size: 0.85rem; }
+        .navbar-custom { background: white; border-bottom: 1px solid #e3e6f0; padding: 15px 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 d-none d-md-block sidebar">
+            <h4 class="mb-4">DataAnalytics</h4>
+            <ul class="nav flex-column">
+                <li class="nav-item mb-2"><a href="#" class="nav-link text-white active">Dashboard</a></li>
+                <li class="nav-item mb-2"><a href="#" class="nav-link text-white-50">Reports</a></li>
+                <li class="nav-item mb-2"><a href="#" class="nav-link text-white-50">Settings</a></li>
+            </ul>
+        </div>
+
+        <div class="col-md-10 p-0">
+            <nav class="navbar navbar-custom justify-content-between">
+                <h5 class="m-0">Financial Performance Dashboard | FY 2024</h5>
+                <button class="btn btn-primary btn-sm">Export Report</button>
+            </nav>
+
+            <div class="p-4">
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card kpi-card p-3 border-start border-primary border-4">
+                            <div class="kpi-title">Income</div>
+                            <div class="kpi-value">$4,800</div>
+                            <div class="status-down">▼ 9.1% vs last month</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card p-3 border-start border-danger border-4">
+                            <div class="kpi-title">Expenses</div>
+                            <div class="kpi-value">$3,059</div>
+                            <div class="status-up">▲ 12.6% (Impact on Margin)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card p-3 border-start border-success border-4">
+                            <div class="kpi-title">Net Profit</div>
+                            <div class="kpi-value text-success">$1,741</div>
+                            <div class="status-up">▲ 3.2% vs target</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card kpi-card p-3 border-start border-info border-4">
+                            <div class="kpi-title">Budget Utilization</div>
+                            <div class="kpi-value">98.2%</div>
+                            <div class="status-up">Within Variance Limit</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="chart-container">
+                            <h6>Income vs Expenses Trend — 2024</h6>
+                            <canvas id="incomeTrendChart" height="300"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="chart-container">
+                            <h6>Net Profit Margin %</h6>
+                            <canvas id="marginChart" height="130"></canvas>
+                        </div>
+                        <div class="chart-container mt-3">
+                            <h6>Accounts Summary</h6>
+                            <p class="mb-1 text-muted">AR: <strong>$991</strong></p>
+                            <div class="progress mb-3" style="height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: 65%"></div>
+                            </div>
+                            <p class="mb-1 text-muted">AP: <strong>$867</strong></p>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-info" style="width: 55%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Income vs Expenses Chart
+    const ctxTrend = document.getElementById('incomeTrendChart').getContext('2d');
+    new Chart(ctxTrend, {
+        type: 'bar',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [{
+                label: 'Income',
+                data: [3800, 4100, 4400, 4200, 4900, 5100, 4700, 5300, 4800, 5000, 4900, 5200],
+                backgroundColor: '#4e73df'
+            }, {
+                label: 'Expenses',
+                data: [2800, 2900, 3100, 3000, 3200, 3400, 3100, 3500, 3100, 3300, 3200, 3400],
+                backgroundColor: '#e74a3b'
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } } }
+        }
+    });
+
+    // 2. Profit Margin Gauge/Line Chart
+    const ctxMargin = document.getElementById('marginChart').getContext('2d');
+    new Chart(ctxMargin, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                data: [31, 33, 30, 36, 35, 37],
+                borderColor: '#1cc88a',
+                fill: true,
+                backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { 
+                x: { display: false },
+                y: { ticks: { callback: v => v + '%' } } 
+            }
+        }
+    });
+</script>
+</body>
+</html>
